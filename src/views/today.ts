@@ -1,15 +1,17 @@
-import { GROUP_SLUGS, type Group } from '../data/muscles';
+import { GROUP_SLUGS, GROUPS, SESSION_GOAL, type Group } from '../data/muscles';
+import { generateSession, sessionName } from '../lib/generate';
 import { addDays, DAY_NAMES, fmtLong, relDay, weekday } from '../lib/date';
 import { fmtSet, fmtVol, volume } from '../lib/stats';
-import { commit, exById, lastSession, sessionFor, setsOn, state, today } from '../store';
-import { bodyMap, type Paints } from '../ui/bodymap';
+import { commit, exById, lastSession, sessionFor, setsOn, state, today, type PlanItem } from '../store';
+import { bodyMap, levelPaints, type Paints } from '../ui/bodymap';
 import { ring } from '../ui/charts';
 import { h, type Child } from '../ui/dom';
 import { icon } from '../ui/icons';
-import { closeSheet, openSheet } from '../ui/sheet';
+import { closeSheet, openSheet, refreshSheet } from '../ui/sheet';
 import { openBuilder } from './builder';
 import { openExercise } from './exercise';
 import { openPicker } from './picker';
+import { reviewCard } from './review';
 
 let viewDate: string | null = null;
 const FREE = 'Free session';
@@ -75,7 +77,10 @@ export function renderToday(): Child[] {
     h('header', { class: 'top' },
       h('div', {},
         h('div', { class: 'eyebrow' }, date === t ? fmtLong(date) : relDay(date, t) + ' · ' + fmtLong(date)),
-        h('h1', {}, isRest && !logged.length ? 'Rest day' : sess.name || DAY_NAMES[weekday(date)])),
+        h('h1', {}, isRest && !logged.length ? 'Rest day' : sess.name || DAY_NAMES[weekday(date)]),
+        h('button', { class: 'focus-line', onclick: () => openDayMuscles(date) },
+          focusGroups(date).length ? focusGroups(date).map((g) => h('span', { class: 'chip mini' }, g)) : h('span', { class: 'chip mini' }, 'No muscles'),
+          h('span', { class: 'focus-edit' }, icon('edit', 14), 'Muscles'))),
       h('div', { class: 'datenav' },
         h('button', { class: 'icon-btn', 'aria-label': 'Previous day', onclick: () => go(addDays(date, -1)) }, icon('chevL', 20)),
         date !== t && h('button', { class: 'pill-btn', onclick: () => go(t) }, 'Today'),
@@ -145,7 +150,9 @@ export function renderToday(): Child[] {
 
     h('div', { class: 'actions' },
       h('button', { class: 'btn primary', onclick: () => openPicker('Add exercise', (id) => openExercise(id, date)) }, icon('plus', 20), 'Add exercise'),
-      h('button', { class: 'btn ghost', onclick: () => changeSession(date) }, 'Change session'))
+      h('button', { class: 'btn ghost', onclick: () => changeSession(date) }, 'Change session')),
+
+    date === t && reviewCard()
   ];
 }
 
@@ -169,6 +176,62 @@ function swapItem(date: string, index: number): void {
     openExercise(id, date, items[index]);
   }, group);
 }
+
+/** Main muscles of a day: from the session, plus anything logged outside it. */
+function focusGroups(date: string): Group[] {
+  const set = new Set<Group>();
+  for (const it of sessionFor(date).items) { const ex = exById(it.ex); if (ex.kind !== 'cardio') set.add(ex.primary); }
+  for (const s of setsOn(date)) { const ex = exById(s.ex); if (ex.kind !== 'cardio') set.add(ex.primary); }
+  return GROUPS.filter((g) => set.has(g));
+}
+
+/** Pick the muscles for a day; the session is rebuilt around them. */
+function openDayMuscles(date: string): void {
+  const sess = sessionFor(date);
+  const selected = new Set<Group>(focusGroups(date));
+  // Keep what's planned and what's already logged, so swaps and done work count.
+  const keep: PlanItem[] = [...sess.items];
+  for (const s of setsOn(date)) {
+    if (!keep.some((k) => k.ex === s.ex)) keep.push({ ex: s.ex, sets: Math.max(3, setsOn(date, s.ex).length), reps: exById(s.ex).reps });
+  }
+  let alsoPlan = false;
+  openSheet('Muscles for ' + relDay(date, today()).toLowerCase(), () => {
+    const groups = GROUPS.filter((g) => selected.has(g));
+    const items = generateSession(groups, keep);
+    const levels: Partial<Record<Group, number>> = {};
+    for (const g of groups) levels[g] = 1;
+    const total = items.reduce((a, i) => a + (exById(i.ex).kind === 'cardio' ? 0 : i.sets), 0);
+    return [
+      h('p', { class: 'small muted' }, 'Pick what you want to train. The session is rebuilt around them, keeping exercises you already did or swapped in.'),
+      h('div', { class: 'chips wrap' }, GROUPS.map((g) => h('button', {
+        class: 'chip' + (selected.has(g) ? ' solid' : ''),
+        onclick: () => { if (selected.has(g)) selected.delete(g); else selected.add(g); refreshSheetLocal(); }
+      }, g))),
+      groups.length > 0 && h('section', { class: 'card' },
+        h('div', { class: 'cov-grid' },
+          h('div', { class: 'cov-map' }, bodyMap(levelPaints(levels), { compact: true })),
+          h('div', {}, h('div', { class: 'card-title' }, sessionName(groups)),
+            h('div', { class: 'small muted' }, `${items.length} exercises · ${total} sets · ~${Math.round(total * 2.6)} min`),
+            h('div', { class: 'tiny muted', style: 'margin-top:6px' }, groups.map((g) => `${g} ${SESSION_GOAL[g]}`).join(' · ') + ' sets'))),
+        h('div', { class: 'gen-list' }, items.map((it) => {
+          const ex = exById(it.ex);
+          const n = setsOn(date, it.ex).length;
+          return h('div', { class: 'line' },
+            h('div', {}, h('div', { class: 'ex-name' }, ex.name), h('div', { class: 'tiny muted' }, ex.primary + (n ? ` · ${n} done` : ''))),
+            h('span', { class: 'small muted' }, ex.kind === 'cardio' ? it.reps : `${it.sets} × ${it.reps}`));
+        }))),
+      groups.length > 0 && h('label', { class: 'switch-row' }, h('span', { class: 'small' }, `Also make this my ${DAY_NAMES[weekday(date)]} plan`),
+        h('input', { type: 'checkbox', class: 'switch', checked: alsoPlan, onchange: (e: Event) => { alsoPlan = (e.target as HTMLInputElement).checked; } })),
+      h('button', { class: 'btn primary', disabled: !groups.length, onclick: () => {
+        const day = { name: sessionName(groups), items };
+        if (alsoPlan) { state.plan[weekday(date)] = structuredClone(day); delete state.sessions[date]; }
+        else state.sessions[date] = day;
+        closeSheet(); commit();
+      } }, groups.length ? `Train ${sessionName(groups)}` : 'Pick at least one muscle')
+    ];
+  });
+}
+const refreshSheetLocal = () => refreshSheet();
 
 function changeSession(date: string): void {
   const sess = sessionFor(date);

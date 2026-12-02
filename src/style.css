@@ -342,3 +342,24 @@ details.suggest > summary::-webkit-details-marker { display: none; }
 .warn-line { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--warn); background: rgba(255, 181, 71, .1); border-radius: 14px; padding: 12px 14px; }
 .warn-line svg { flex: none; margin-top: 2px; }
 .chip-line { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+
+/* day muscles + week review */
+.focus-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; text-align: left; }
+.chip.mini { padding: 4px 10px; font-size: 12px; color: var(--text); background: var(--s2); border-color: var(--s2); }
+.focus-edit { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: var(--accent); padding: 4px 2px; }
+.gen-list { margin-top: 10px; }
+.review-card { display: flex; flex-direction: column; gap: 10px; text-align: left; width: 100%; }
+.review-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.review-top .card-title { margin: 0; }
+.notes { display: flex; flex-direction: column; gap: 8px; }
+.note { display: flex; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--s1); border: 1px solid var(--line); }
+.note > svg { flex: none; margin-top: 2px; }
+.note-title { font-weight: 700; }
+.note-text { font-size: 14px; color: var(--muted); margin-top: 2px; }
+.note.todo > svg { color: var(--warn); }
+.note.warn > svg { color: var(--danger); }
+.note.win > svg { color: var(--accent); }
+.note.info > svg { color: var(--cool); }
+.weeknav { display: flex; justify-content: space-between; align-items: center; }
+.mplan { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(45deg, rgba(212,255,58,.35) 0 3px, transparent 3px 6px); }
+.switch-row .small { font-weight: 600; }

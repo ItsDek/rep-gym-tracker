@@ -31,6 +31,8 @@ Asset paths are relative (`base: './'`), so it works on a custom domain or at `u
 Open the site in Safari → Share → **Add to Home Screen**. Updates install automatically on the next launch.
 
 ## Notes
+- Today → **Muscles**: pick the muscles for a day and the session is rebuilt around them (keeps what you already did or swapped in; optionally saved to the plan).
+- **Week review** (Today and Stats): sessions done, sets per muscle vs 10-20, skipped sessions, muscles still short after your plan, too-heavy warnings and new bests. Browse earlier weeks.
 - Today spots when you logged a different session than planned and offers to switch, and offers yesterday's session if you skipped it.
 - Tap a planned exercise → **Swap** to use another machine (today only, or in your plan too).
 - The exercise sheet shows rest time between sets and warns when reps collapse (weight too heavy).

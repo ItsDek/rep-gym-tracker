@@ -7,6 +7,7 @@ import { barChart, lineChart } from '../ui/charts';
 import { h, toast, type Child } from '../ui/dom';
 import { icon } from '../ui/icons';
 import { showDate } from './today';
+import { reviewCard } from './review';
 
 type Range = '7' | '30' | '90' | 'all';
 let range: Range = '30';
@@ -70,7 +71,7 @@ export function renderStats(goToday: () => void): Child[] {
   const recent = workoutDays(all).reverse().slice(0, 8);
 
   return [
-    header, seg,
+    header, reviewCard(), seg,
     h('section', { class: 'kpis' },
       kpi(String(days.length), 'workouts', true),
       kpi(num(days.length / weeks), 'per week'),

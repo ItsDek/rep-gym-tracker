@@ -141,11 +141,6 @@ export const LIBRARY: Exercise[] = [
     'Lower your chest to just above the floor, then push back up.',
     'Sagging hips. Do them on your knees or against a bench if needed.'
   ], { secondary: ['Triceps', 'Shoulders', 'Abs'], bodyweight: true, aka: ['pompes'] }),
-  E('assisted-dips', 'Assisted dips', 'Triceps', '8-12', [
-    'Kneel on the pad with your hands on the handles and shoulders pulled down.',
-    'Lower until your elbows reach about 90°, then press back up.',
-    'Going deeper than feels comfortable for your shoulders.'
-  ], { secondary: ['Chest', 'Shoulders'], assisted: true }),
 
   // ---- Shoulders ----
   E('shoulder-press', 'Shoulder press machine', 'Shoulders', '10-12', [
@@ -235,6 +230,11 @@ export const LIBRARY: Exercise[] = [
     'Walk with short, steady steps, shoulders back, core tight.',
     'Leaning to one side or letting your shoulders round forward.'
   ], { kind: 'time', secondary: ['Back', 'Abs'], focus: ['forearm'] }),
+  E('assisted-dips', 'Assisted dips', 'Triceps', '8-12', [
+    'Kneel on the pad with your hands on the handles and shoulders pulled down.',
+    'Lower until your elbows reach about 90°, then press back up.',
+    'Going deeper than feels comfortable for your shoulders.'
+  ], { secondary: ['Chest', 'Shoulders'], assisted: true }),
 
   // ---- Abs ----
   E('ab-machine', 'Ab crunch machine', 'Abs', '12-15', [
