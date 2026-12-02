@@ -12,6 +12,9 @@ import { openExercise } from './exercise';
 import { openPicker } from './picker';
 
 let viewDate: string | null = null;
+const FREE = 'Free session';
+/** Nudges the user dismissed this app session. */
+const dismissed = new Set<string>();
 export const showDate = (d: string) => { viewDate = d; };
 
 export function renderToday(): Child[] {
@@ -45,6 +48,27 @@ export function renderToday(): Child[] {
   for (const [g, [d, p]] of groupDone) for (const sl of GROUP_SLUGS[g]) paints[sl] = { color: 'var(--accent)', opacity: 0.22 + 0.78 * (p ? d / p : 0) };
 
   const isRest = !sess.items.length;
+
+  // Logged sets that don't match the session: suggest the plan day that fits best.
+  let switchTo: number | null = null;
+  const plannedDone = sess.items.some((it) => setsOn(date, it.ex).length > 0);
+  if (logged.length >= 2 && !plannedDone && !dismissed.has(date) && sess.name !== FREE) {
+    const loggedGroups = new Map<Group, number>();
+    for (const s of logged) { const ex = exById(s.ex); if (ex.kind !== 'cardio') loggedGroups.set(ex.primary, (loggedGroups.get(ex.primary) || 0) + 1); }
+    let best = 0;
+    state.plan.forEach((d, i) => {
+      if (d.name === sess.name && d.items.length === sess.items.length) return;
+      const groups = new Set(d.items.map((it) => exById(it.ex).primary));
+      let score = 0; for (const [g, n] of loggedGroups) if (groups.has(g)) score += n;
+      if (score > best) { best = score; switchTo = i; }
+    });
+  }
+
+  // Nothing done yet today, and yesterday's planned session was skipped.
+  const y = addDays(date, -1);
+  const ySess = sessionFor(y);
+  const missed = date === t && !logged.length && !sess.oneOff && ySess.items.length > 0 && ySess.name !== FREE &&
+    !setsOn(y).length && !dismissed.has('missed-' + date) && ySess.name !== sess.name;
   const go = (d: string) => { viewDate = d === t ? null : d; commit(); window.scrollTo(0, 0); };
 
   return [
@@ -66,7 +90,23 @@ export function renderToday(): Child[] {
           h('div', {}, h('b', {}, mins ? mins + ' min' : '–'), h('span', {}, 'time')))),
       h('div', { class: 'hero-map' }, bodyMap(paints, { compact: true, label: 'Muscles in this session' }))),
 
-    sess.oneOff && h('p', { class: 'small muted pad' }, 'One-off session for this day. Your weekly plan is unchanged.'),
+    switchTo !== null && h('section', { class: 'card nudge' },
+      h('div', {}, h('b', {}, `Looks like a ${state.plan[switchTo].name} day`),
+        h('p', { class: 'small muted' }, `What you logged doesn't match ${sess.name}. Switch so the right exercises and goals show? Your logged sets stay.`)),
+      h('div', { class: 'nudge-actions' },
+        h('button', { class: 'btn primary small', onclick: () => { const d = state.plan[switchTo!]; state.sessions[date] = structuredClone({ name: d.name, items: d.items }); commit(); } }, 'Switch'),
+        h('button', { class: 'btn ghost small', onclick: () => { dismissed.add(date); commit(); } }, 'Keep'))),
+
+    missed && h('section', { class: 'card nudge' },
+      h('div', {}, h('b', {}, `You skipped ${ySess.name} yesterday`),
+        h('p', { class: 'small muted' }, `Do it today instead of ${isRest ? 'resting' : sess.name}? Only today changes; your weekly plan stays the same.`)),
+      h('div', { class: 'nudge-actions' },
+        h('button', { class: 'btn primary small', onclick: () => { state.sessions[date] = structuredClone({ name: ySess.name, items: ySess.items }); commit(); } }, 'Do it today'),
+        h('button', { class: 'btn ghost small', onclick: () => { dismissed.add('missed-' + date); commit(); } }, 'No thanks'))),
+
+    sess.oneOff && h('div', { class: 'oneoff' },
+      h('span', { class: 'small muted' }, sess.name === FREE ? 'Free session: log whatever you do.' : `Changed for this day (plan: ${state.plan[weekday(date)].name || 'Rest'}).`),
+      h('button', { class: 'link-btn', onclick: () => { delete state.sessions[date]; dismissed.add(date); commit(); } }, 'Undo')),
 
     !isRest && h('section', { class: 'card list' },
       sess.items.map((it, i) => {
@@ -76,7 +116,7 @@ export function renderToday(): Child[] {
         const complete = n >= target;
         const last = lastSession(it.ex, date);
         const todays = setsOn(date, it.ex);
-        return h('button', { class: 'ex-row' + (complete ? ' done' : ''), onclick: () => openExercise(it.ex, date, it) },
+        return h('button', { class: 'ex-row' + (complete ? ' done' : ''), onclick: () => openExercise(it.ex, date, it, () => swapItem(date, i)) },
           h('span', { class: 'ex-idx' }, complete ? icon('check', 16) : String(i + 1)),
           h('div', { class: 'ex-main' },
             h('div', { class: 'ex-name' }, ex.name),
@@ -88,7 +128,7 @@ export function renderToday(): Child[] {
       })),
 
     extra.length > 0 && h('section', { class: 'card list' },
-      h('div', { class: 'card-title' }, isRest ? 'Logged' : 'Extra'),
+      h('div', { class: 'card-title' }, isRest ? 'Logged' : 'Also done'),
       extra.map((id) => {
         const ex = exById(id);
         const sets = setsOn(date, id);
@@ -100,7 +140,7 @@ export function renderToday(): Child[] {
       })),
 
     isRest && !logged.length && h('section', { class: 'card empty-card' },
-      h('p', {}, 'Nothing planned today. Rest is when muscles grow.'),
+      h('p', {}, sess.name === FREE ? 'Free session. Tap Add exercise to log anything.' : 'Nothing planned today. Rest is when muscles grow.'),
       h('p', { class: 'muted small' }, 'Feel like training anyway? Pick another session or add an exercise.')),
 
     h('div', { class: 'actions' },
@@ -109,10 +149,31 @@ export function renderToday(): Child[] {
   ];
 }
 
+/** Replace one planned exercise (machine taken, or you use a different variant). */
+function swapItem(date: string, index: number): void {
+  const sess = sessionFor(date);
+  const old = sess.items[index];
+  const group = exById(old.ex).primary;
+  openPicker(`Swap ${exById(old.ex).name}`, (id) => {
+    const items = structuredClone(sess.items);
+    items[index] = { ...old, ex: id, reps: exById(id).kind === exById(old.ex).kind ? old.reps : exById(id).reps };
+    state.sessions[date] = { name: sess.name, items };
+    // The plan day this session comes from: today's weekday, or the day it was switched to.
+    const planDay = [state.plan[weekday(date)], ...state.plan].find((d) => d.name === sess.name && d.items[index]?.ex === old.ex);
+    if (planDay &&
+      confirm(`Also use ${exById(id).name} instead of ${exById(old.ex).name} in your weekly plan?`)) {
+      planDay.items[index] = { ...planDay.items[index], ex: id, reps: items[index].reps };
+      if (planDay === state.plan[weekday(date)]) delete state.sessions[date];
+    }
+    commit();
+    openExercise(id, date, items[index]);
+  }, group);
+}
+
 function changeSession(date: string): void {
   const sess = sessionFor(date);
   openSheet('Session for ' + relDay(date, today()).toLowerCase(), () => [
-    h('p', { class: 'muted small' }, 'Swap in another day from your plan, just for this date.'),
+    h('p', { class: 'muted small' }, 'Swap in another day from your plan, just for this date. Sets you already logged stay.'),
     h('div', { class: 'card list' }, state.plan.map((d, i) => h('button', {
       class: 'ex-row', onclick: () => {
         if (i === weekday(date)) delete state.sessions[date];
@@ -123,6 +184,7 @@ function changeSession(date: string): void {
       h('span', { class: 'ex-idx' }, DAY_NAMES[i].slice(0, 2)),
       h('div', { class: 'ex-main' }, h('div', { class: 'ex-name' }, d.name), h('div', { class: 'ex-sub' }, d.items.length ? d.items.map((x) => exById(x.ex).name).join(', ') : 'Rest')),
       i === weekday(date) && h('span', { class: 'badge' }, 'Planned')))),
+    h('button', { class: 'btn ghost', onclick: () => { state.sessions[date] = { name: FREE, items: [] }; closeSheet(); commit(); } }, 'Free session (no plan)'),
     h('button', { class: 'btn primary', onclick: () => { closeSheet(true); openBuilder({ date }); } }, icon('spark', 18), 'Build a new session'),
     sess.oneOff && h('button', { class: 'btn ghost', onclick: () => { delete state.sessions[date]; closeSheet(); commit(); } }, 'Back to the planned session')
   ]);

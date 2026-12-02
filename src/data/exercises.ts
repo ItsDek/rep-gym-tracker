@@ -23,6 +23,8 @@ export interface Exercise {
   /** [setup, how to move, what to avoid] */
   tips?: [string, string, string];
   custom?: boolean;
+  /** Other names people use (searched in the picker). */
+  aka?: string[];
 }
 
 const E = (
@@ -67,6 +69,11 @@ export const LIBRARY: Exercise[] = [
     'Pull your elbows back along your sides and squeeze your back.',
     'Jerking the weight or leaning back to finish the rep.'
   ], { secondary: ['Biceps'], focus: ['upper-back'] }),
+  E('iso-row', 'Iso-lateral row', 'Back', '10-12', [
+    'Chest on the pad, one handle in each hand. You can do one arm at a time.',
+    'Drive your elbow back past your body and squeeze your back, then return slowly.',
+    'Twisting your torso or lifting your chest off the pad.'
+  ], { secondary: ['Biceps'], focus: ['upper-back', 'trapezius'], aka: ['converging row', 'plate loaded row'] }),
   E('t-bar-row', 'T-bar row', 'Back', '8-10', [
     'Use the chest pad if there is one. Otherwise hinge at the hips with a flat back.',
     'Pull toward your lower chest with your elbows close to your body and squeeze at the top.',
@@ -95,10 +102,45 @@ export const LIBRARY: Exercise[] = [
     'Shrugging your shoulders toward your ears.'
   ], { secondary: ['Shoulders', 'Triceps'] }),
   E('pec-deck', 'Pec deck', 'Chest', '12-15', [
-    'Elbows at shoulder height, back flat against the pad.',
-    'Bring your arms together in front of you, squeeze your chest, then open slowly.',
-    'Letting your elbows travel too far back, which strains the shoulder.'
+    'Elbows at shoulder height, back flat against the pad, a slight bend in your elbows.',
+    'Keep that bend fixed and bring your arms together like hugging a tree. Squeeze your chest for a second, then open slowly.',
+    'Straightening and bending your elbows (that turns it into a press), or letting your elbows go behind your shoulders.'
   ], { secondary: ['Shoulders'] }),
+  E('converging-press', 'Converging chest press', 'Chest', '10-12', [
+    'Set the seat so the handles start at mid-chest. Shoulder blades back and down, chest up against the pad.',
+    'Press forward and in until the handles almost meet, squeeze your chest, then return slowly to a stretch.',
+    'Shrugging or flaring your elbows straight out. Your front shoulders will help a bit, but the chest should do most of the work.'
+  ], { secondary: ['Triceps', 'Shoulders'], aka: ['convergent', 'iso-lateral chest press', 'plate loaded chest press'] }),
+  E('cable-fly', 'Cable fly', 'Chest', '12-15', [
+    'Cables at shoulder height, one step forward, slight bend in your elbows.',
+    'Bring your hands together in front of your chest, squeeze, then open slowly.',
+    'Bending your elbows more as you go, which turns it into a press.'
+  ], { secondary: ['Shoulders'], aka: ['crossover', 'cable crossover'] }),
+  E('low-high-fly', 'Low-to-high cable fly', 'Chest', '12-15', [
+    'Handles at the lowest setting, one step forward, slight bend in your elbows.',
+    'Sweep your hands up and together to about chin height, squeezing your upper chest, then lower slowly.',
+    'Lifting with your shoulders. Go light; this one targets the upper chest.'
+  ], { secondary: ['Shoulders'], focus: ['chest'], aka: ['upper chest fly'] }),
+  E('incline-db-press', 'Incline dumbbell press', 'Chest', '8-12', [
+    'Bench at about 30°, dumbbells at your upper chest, shoulder blades pinned back.',
+    'Press up and slightly together, then lower slowly until you feel a stretch.',
+    'A bench angle above 45° (that becomes a shoulder press) or bouncing at the bottom.'
+  ], { secondary: ['Shoulders', 'Triceps'], aka: ['incline db'] }),
+  E('smith-incline', 'Smith incline press', 'Chest', '8-12', [
+    'Bench at about 30° under the Smith bar so it touches your upper chest.',
+    'Lower the bar to your upper chest under control, then press up.',
+    'Flaring your elbows straight out or bouncing the bar.'
+  ], { secondary: ['Shoulders', 'Triceps'] }),
+  E('db-bench', 'Dumbbell bench press', 'Chest', '8-12', [
+    'Flat bench, feet on the floor, shoulder blades pulled together.',
+    'Lower the dumbbells to the sides of your chest, then press up.',
+    'Elbows flared at 90°. Keep them around 45° from your body.'
+  ], { secondary: ['Triceps', 'Shoulders'], aka: ['bench press'] }),
+  E('push-up', 'Push-up', 'Chest', '10-15', [
+    'Hands a bit wider than your shoulders, body in a straight line.',
+    'Lower your chest to just above the floor, then push back up.',
+    'Sagging hips. Do them on your knees or against a bench if needed.'
+  ], { secondary: ['Triceps', 'Shoulders', 'Abs'], bodyweight: true, aka: ['pompes'] }),
   E('assisted-dips', 'Assisted dips', 'Triceps', '8-12', [
     'Kneel on the pad with your hands on the handles and shoulders pulled down.',
     'Lower until your elbows reach about 90°, then press back up.',
@@ -111,6 +153,16 @@ export const LIBRARY: Exercise[] = [
     'Press up until your arms are almost straight, then lower slowly.',
     'Arching your lower back off the pad or shrugging.'
   ], { secondary: ['Triceps'] }),
+  E('converging-shoulder-press', 'Converging shoulder press', 'Shoulders', '10-12', [
+    'Seat so the handles start at shoulder height, back flat on the pad.',
+    'Press up and in until your arms are almost straight, then lower slowly.',
+    'Arching your lower back or shrugging.'
+  ], { secondary: ['Triceps'], aka: ['convergent'] }),
+  E('db-shoulder-press', 'Dumbbell shoulder press', 'Shoulders', '8-12', [
+    'Seated on an upright bench, dumbbells at shoulder height.',
+    'Press up until your arms are almost straight, then lower to ear level.',
+    'Arching your back to finish the rep.'
+  ], { secondary: ['Triceps'] }),
   E('lateral-raise', 'Lateral raise', 'Shoulders', '12-15', [
     'Light dumbbells or the machine, a slight bend in your elbows.',
     'Raise your arms out to the side up to shoulder height, then lower over 2-3 seconds.',
@@ -121,6 +173,11 @@ export const LIBRARY: Exercise[] = [
     'Open your arms backward, squeeze the back of your shoulders, return slowly.',
     'Using momentum or shrugging.'
   ], { secondary: ['Back'] }),
+  E('cable-lateral-raise', 'Cable lateral raise', 'Shoulders', '12-15', [
+    'Stand side-on to a low cable, handle in the far hand.',
+    'Raise your arm out to the side up to shoulder height, then lower slowly.',
+    'Leaning away or swinging.'
+  ]),
   E('face-pull', 'Face pull', 'Shoulders', '12-15', [
     'Rope on a cable at face height. Step back until your arms are straight.',
     'Pull the rope toward your face with your elbows high and wide, squeezing the back of your shoulders.',
@@ -132,6 +189,16 @@ export const LIBRARY: Exercise[] = [
     'Dumbbells or cable, elbows pinned by your sides.',
     'Curl up and squeeze, then lower over 2-3 seconds.',
     'Swinging your body or letting your elbows drift forward.'
+  ], { secondary: ['Forearms'] }),
+  E('arm-curl-machine', 'Arm curl machine', 'Biceps', '10-12', [
+    'Seat so your armpits sit at the top of the pad, backs of your arms flat on it.',
+    'Curl up and squeeze, then lower slowly until your arms are almost straight.',
+    'Lifting your arms off the pad or dropping the weight at the bottom.'
+  ], { aka: ['biceps machine', 'curl machine'] }),
+  E('cable-curl', 'Cable curl', 'Biceps', '10-12', [
+    'Bar or rope on a low cable, elbows by your sides.',
+    'Curl up, squeeze, then lower slowly.',
+    'Leaning back or letting your elbows drift forward.'
   ], { secondary: ['Forearms'] }),
   E('hammer-curl', 'Hammer curl', 'Biceps', '10-12', [
     'Palms facing each other, elbows by your sides.',
@@ -217,6 +284,16 @@ export const LIBRARY: Exercise[] = [
     'Lower until your knees are about 90°, then push through your whole foot without locking out.',
     'Letting your hips curl up off the seat at the bottom (hard on your lower back) or locking your knees.'
   ], { secondary: ['Glutes', 'Adductors'] }),
+  E('goblet-squat', 'Goblet squat', 'Quads', '10-12', [
+    'Hold a dumbbell against your chest, feet a bit wider than your shoulders.',
+    'Sit down between your heels with your chest up, then stand.',
+    'Heels lifting or your back rounding at the bottom.'
+  ], { secondary: ['Glutes', 'Adductors'] }),
+  E('split-squat', 'Bulgarian split squat', 'Quads', '8-10', [
+    'Back foot on a bench, front foot far enough forward that your knee stays over your foot.',
+    'Lower straight down until your back knee nearly touches the floor, then push up through your front heel.',
+    'Leaning forward a lot or pushing off the back foot.'
+  ], { secondary: ['Glutes'] }),
   E('hack-squat', 'Hack squat', 'Quads', '8-10', [
     'Back flat on the pad, feet shoulder-width.',
     'Lower to about 90° at the knees, then push up through your heels.',
@@ -291,5 +368,20 @@ export const LIBRARY: Exercise[] = [
   ], { kind: 'cardio', secondary: ['Calves', 'Hamstrings'] })
 ];
 
+
+const ALIASES: Record<string, string[]> = {
+  'pec-deck': ['pec fly', 'butterfly', 'chest fly machine'],
+  'chest-press': ['bench', 'seated chest press'],
+  'biceps-curl': ['dumbbell curl', 'arm curl'],
+  'seated-row': ['cable row'],
+  'leg-curl': ['hamstring curl', 'lying leg curl', 'seated leg curl'],
+  'hip-abduction': ['abductor', 'outer thigh'],
+  'hip-adduction': ['adductor', 'inner thigh'],
+  'ab-machine': ['abdominal machine', 'crunch machine'],
+  'knee-raise': ["captain's chair"],
+  'treadmill': ['running', 'course', 'tapis'],
+  'stairmaster': ['stairs', 'stair climber']
+};
+for (const e of LIBRARY) if (ALIASES[e.id]) e.aka = [...(e.aka || []), ...ALIASES[e.id]];
 
 export const LIB_BY_ID = new Map(LIBRARY.map((e) => [e.id, e]));

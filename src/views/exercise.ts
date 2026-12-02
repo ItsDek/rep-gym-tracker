@@ -1,6 +1,6 @@
 import type { Exercise } from '../data/exercises';
 import { relDay } from '../lib/date';
-import { fmtSet, num, suggestion } from '../lib/stats';
+import { fmtRest, fmtSet, num, parseRange, suggestion, tooHeavy } from '../lib/stats';
 import { addSet, deleteSet, exById, lastSession, setsOn, state, today, type PlanItem } from '../store';
 import { bodyMap, exercisePaints } from '../ui/bodymap';
 import { h, haptic, toast } from '../ui/dom';
@@ -71,7 +71,7 @@ export function muscleChips(ex: Exercise): HTMLElement {
     (ex.secondary || []).map((g) => h('span', { class: 'chip' }, g)));
 }
 
-export function openExercise(exId: string, date = today(), target?: PlanItem): void {
+export function openExercise(exId: string, date = today(), target?: PlanItem, onSwap?: () => void): void {
   const ex = exById(exId);
   if (!entry.has(ex.id)) entry.set(ex.id, defaults(ex, date, target));
   const [fw, fr] = fields(ex);
@@ -90,13 +90,15 @@ export function openExercise(exId: string, date = today(), target?: PlanItem): v
       addSet(date, ex.id, val.w, val.r);
       haptic();
       const n = setsOn(date, ex.id).length;
-      if (target && n === target.sets) toast(`${ex.name} done ✓`);
+      const lo = parseRange(target?.reps || ex.reps)?.[0] ?? 0;
+      if (ex.kind === 'weight' && lo && val.r < lo && val.w > 0) toast(ex.assisted ? `Under ${lo} reps: add a little assistance` : `Under ${lo} reps: drop the weight a bit`);
+      else if (target && n === target.sets) toast(`${ex.name} done ✓`);
       else toast(`Set ${n} logged`);
       if (state.settings.autoRest && ex.kind !== 'cardio') startRest(state.settings.restSecs);
     };
 
     return [
-      muscleChips(ex),
+      h('div', { class: 'chip-line' }, muscleChips(ex), onSwap && h('button', { class: 'pill-btn', onclick: onSwap }, 'Swap')),
       h('div', { class: 'map-wrap' }, bodyMap(exercisePaints(ex), { compact: true, label: `Muscles worked by ${ex.name}` })),
       tipsBlock(ex, neverLogged),
       (last || tip) && h('div', { class: 'callout' },
@@ -105,6 +107,7 @@ export function openExercise(exId: string, date = today(), target?: PlanItem): v
           last && h('div', { class: 'small muted' }, `Last time · ${relDay(last.date, today())}`),
           last && h('div', { class: 'last-sets' }, last.sets.map((s) => fmtSet(ex, s, true)).join('  ·  ')),
           tip && h('div', { class: 'tip-line' }, tip))),
+      (() => { const w = tooHeavy(ex, done, parseRange(target?.reps || ex.reps)?.[0] ?? 0); return w ? h('div', { class: 'warn-line' }, icon('info', 16), w) : null; })(),
       h('div', { class: 'card entry' },
         target && h('div', { class: 'target' },
           h('span', {}, ex.kind === 'cardio' ? `Target ${target.reps}` : `Target ${target.sets} × ${target.reps}${ex.kind === 'time' ? 's' : ''}`),
@@ -116,10 +119,16 @@ export function openExercise(exId: string, date = today(), target?: PlanItem): v
         h('button', { class: 'btn primary big', onclick: log }, icon('check', 20), ex.kind === 'cardio' ? 'Log session' : `Log set ${done.length + 1}`)),
       done.length > 0 && h('div', { class: 'card' },
         h('div', { class: 'card-title' }, relDay(date, today())),
-        done.map((st, i) => h('div', { class: 'set-row' },
+        done.map((st, i) => [
+          i > 0 && st.t - done[i - 1].t < 15 * 60000 && h('div', { class: 'rest-gap' }, icon('timer', 14), `${fmtRest(st.t - done[i - 1].t)} rest`),
+          h('div', { class: 'set-row' },
           h('span', { class: 'set-n' }, String(i + 1)),
           h('button', { class: 'set-txt', onclick: () => { val.w = st.w; val.r = st.r; rerender(); } }, fmtSet(ex, st)),
-          h('button', { class: 'icon-btn danger', 'aria-label': 'Delete set', onclick: () => { if (confirm('Delete this set?')) deleteSet(st.id); } }, icon('trash', 18)))))
+          h('button', { class: 'icon-btn danger', 'aria-label': 'Delete set', onclick: () => { if (confirm('Delete this set?')) deleteSet(st.id); } }, icon('trash', 18)))])),
+      done.length > 1 && (() => {
+        const gaps = done.slice(1).map((s, i) => s.t - done[i].t).filter((g) => g < 15 * 60000);
+        return gaps.length ? h('p', { class: 'tiny muted center' }, `Average rest ${fmtRest(gaps.reduce((a, b) => a + b, 0) / gaps.length)} · set target ${fmtRest(state.settings.restSecs * 1000)}`) : null;
+      })()
     ];
   }, () => entry.delete(ex.id));
 }

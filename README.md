@@ -31,6 +31,9 @@ Asset paths are relative (`base: './'`), so it works on a custom domain or at `u
 Open the site in Safari → Share → **Add to Home Screen**. Updates install automatically on the next launch.
 
 ## Notes
+- Today spots when you logged a different session than planned and offers to switch, and offers yesterday's session if you skipped it.
+- Tap a planned exercise → **Swap** to use another machine (today only, or in your plan too).
+- The exercise sheet shows rest time between sets and warns when reps collapse (weight too heavy).
 - Sets logged before 04:00 count toward the previous day (late sessions stay together).
 - Muscle counts: a direct set counts 1, a set where the muscle only helps counts 0.5.
 - Assisted machines: log the assistance; "load moved" = body weight − assistance.

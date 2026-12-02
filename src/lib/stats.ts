@@ -84,6 +84,8 @@ export function suggestion(ex: Exercise, last: SetEntry[] | undefined, reps: str
   const top = Math.max(...last.map((s) => s.w));
   const atTop = last.filter((s) => s.w === top);
   const minReps = Math.min(...atTop.map((s) => s.r));
+  const drop = tooHeavy(ex, last, lo);
+  if (drop) return drop;
   if (minReps >= hi) {
     if (ex.assisted) return `You hit ${hi} reps on every set. Take 5 kg of assistance off (${num(Math.max(0, top - 5))} kg).`;
     if (top === 0) return `You hit ${hi} reps on every set. Add a slower lowering or a little weight.`;
@@ -93,6 +95,20 @@ export function suggestion(ex: Exercise, last: SetEntry[] | undefined, reps: str
   if (minReps < lo) return `Below ${lo} reps last time. Stay at ${fmtLoad(ex, top)} or go a little lighter.`;
   return `Stay at ${fmtLoad(ex, top)} and add a rep where you can (goal: ${hi}).`;
 }
+/** Reps collapsing across sets (e.g. 12, 8, 6, 5) means the weight is too heavy for this many sets. */
+export function tooHeavy(ex: Exercise, sets: SetEntry[], lo: number): string | null {
+  if (ex.kind !== 'weight' || sets.length < 3) return null;
+  const first = sets[0].r, last = sets.at(-1)!.r, top = Math.max(...sets.map((s) => s.w));
+  if (first - last < 4 || last >= lo) return null;
+  if (ex.assisted) return `Reps fell from ${first} to ${last}. Add about 5 kg of assistance (${num(top + 5)} kg) so every set stays in range.`;
+  if (top === 0) return `Reps fell from ${first} to ${last}. Rest a bit longer between sets.`;
+  const step = top < 30 ? 1 : 2.5; // dumbbells go up in ~1-2 kg, machines in 2.5-5 kg
+  const lighter = Math.round((top * 0.85) / step) * step;
+  return `Reps fell from ${first} to ${last}. Too heavy for this many sets: start around ${num(lighter)} kg and keep every set at ${lo}+ reps.`;
+}
+
+export const fmtRest = (ms: number) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
 const fmtLoad = (ex: Exercise, w: number) => (ex.assisted ? `${num(w)} kg assist` : w === 0 ? 'bodyweight' : `${num(w)} kg`);
 
 export interface PR { ex: Exercise; best: SetEntry; e1: number; date: string; last: string }

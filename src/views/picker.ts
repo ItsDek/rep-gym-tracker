@@ -25,7 +25,7 @@ export function openPicker(title: string, onPick: (id: string) => void, initialG
   function drawList(): void {
     const q = query.trim().toLowerCase();
     const items = allExercises()
-      .filter((e) => (group === 'All' || e.primary === group || (q && e.secondary?.includes(group as Group))) && (!q || e.name.toLowerCase().includes(q)))
+      .filter((e) => (group === 'All' || e.primary === group || (q && e.secondary?.includes(group as Group))) && (!q || e.name.toLowerCase().includes(q) || e.aka?.some((x) => x.toLowerCase().includes(q))))
       .sort((a, b) => (usage.get(b.id) || 0) - (usage.get(a.id) || 0) || a.name.localeCompare(b.name));
     const kids: Node[] = items.map((e) => h('button', { class: 'pick-row', onclick: () => choose(e) },
       h('div', {},
